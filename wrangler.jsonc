@@ -1,0 +1,21 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "professional-puncher",
+    "main": "./backend/api.js",
+    "compatibility_date": "2026-12-07",
+
+    "assets": {
+        "directory": "./frontend",
+        "binding": "ASSETS",
+        "run_worker_first": ["/api/*"]
+    },
+
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "professionalpuncher",
+            "database_id": "598989be-e70b-42c4-a3bc-ac785da392a2",
+            "migrations_dir": "migrations"
+        }
+    ]
+}
