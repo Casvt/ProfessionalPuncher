@@ -15,6 +15,7 @@
             "binding": "DB",
             "database_name": "professionalpuncher",
             "database_id": "598989be-e70b-42c4-a3bc-ac785da392a2",
+            "preview_database_id": "62067ebd-5a48-4c4b-812b-0ae6a7a41315",
             "migrations_dir": "migrations"
         }
     ],
@@ -33,9 +34,6 @@
                 "enabled": true,
                 "head_sampling_rate": 1,
                 "persist": true
-            },
-            "issue_detection": {
-                "enabled": false
             }
         },
 
