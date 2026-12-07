@@ -1,6 +1,6 @@
 const SESSION_COOKIE = "professionalpuncher_session";
 const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
-const PASSWORD_ITERATIONS = 310_000;
+const PASSWORD_ITERATIONS = 100_000;
 const MIN_PASSWORD_LENGTH = 4;
 const MAX_PASSWORD_LENGTH = 1024;
 const encoder = new TextEncoder();
