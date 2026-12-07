@@ -1,18 +1,28 @@
 async function getJson(url) {
-    const response = await fetch(url, {headers: {"Accept": "application/json"}});
-    const result = await response.json();
-    if (!response.ok) {
-        throw new Error(result.error || "Request failed.");
-    }
-    return result;
+    return requestJson(url, "GET");
 }
 
 async function postJson(url, body) {
-    const response = await fetch(url, {
-        method: "POST",
-        headers: {"Content-Type": "application/json", "Accept": "application/json"},
-        body: JSON.stringify(body)
-    });
+    return requestJson(url, "POST", body);
+}
+
+async function putJson(url, body) {
+    return requestJson(url, "PUT", body);
+}
+
+async function deleteJson(url) {
+    return requestJson(url, "DELETE");
+}
+
+async function requestJson(url, method, body) {
+    const headers = {"Accept": "application/json"};
+    const options = {method, headers};
+    if (body !== undefined) {
+        headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(url, options);
     const result = await response.json();
     if (!response.ok) {
         throw new Error(result.error || "Request failed.");

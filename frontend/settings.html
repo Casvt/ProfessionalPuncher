@@ -21,15 +21,116 @@
     </header>
     <main class="page-content">
         <h1>Settings</h1>
-        <h2>Change password</h2>
-        <p id="password-message" role="status" aria-live="polite"></p>
-        <form id="password-form">
-            <label for="current-password">Current password</label>
-            <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required>
-            <label for="new-password">New password</label>
-            <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="4" maxlength="1024" required>
-            <button type="submit">Update password</button>
-        </form>
+        <p id="page-message" role="status" aria-live="polite"></p>
+        <div class="settings-layout">
+            <nav class="settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+                <button id="projects-tab" class="settings-tab" type="button" role="tab" aria-selected="true" aria-controls="projects-panel" tabindex="0">Projects</button>
+                <button id="activities-tab" class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="activities-panel" tabindex="-1">Activities</button>
+                <button id="persons-tab" class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="persons-panel" tabindex="-1">Persons</button>
+                <button id="account-tab" class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="account-panel" tabindex="-1">Account</button>
+            </nav>
+            <div class="settings-panels">
+                <section id="projects-panel" role="tabpanel" aria-labelledby="projects-tab">
+                    <h2>Projects</h2>
+                    <p>Organize work by project and record its financial impact.</p>
+                    <form id="project-form">
+                        <h3 id="project-form-heading">Add a project</h3>
+                        <label for="project-name">Project name</label>
+                        <input id="project-name" name="name" type="text" maxlength="100" required>
+                        <label for="financial-impact">Financial impact</label>
+                        <select id="financial-impact" name="financialImpact" required>
+                            <option value="positive">Positive — generates revenue</option>
+                            <option value="neutral" selected>Neutral — no direct financial impact</option>
+                            <option value="negative">Negative — incurs cost</option>
+                        </select>
+                        <div class="form-actions">
+                            <button id="project-submit" type="submit">Add project</button>
+                            <button id="project-cancel" class="button-secondary" type="button" hidden>Cancel edit</button>
+                        </div>
+                    </form>
+                    <p id="projects-message" role="status" aria-live="polite"></p>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Project</th>
+                                    <th scope="col">Financial impact</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="project-rows"></tbody>
+                        </table>
+                    </div>
+                </section>
+                <section id="activities-panel" role="tabpanel" aria-labelledby="activities-tab" hidden>
+                    <h2>Activities</h2>
+                    <p>Record what was being done during a punch. Internal rates are for tracking purposes and are not client billing rates.</p>
+                    <form id="activity-form">
+                        <h3 id="activity-form-heading">Add an activity</h3>
+                        <label for="activity-name">Activity name</label>
+                        <input id="activity-name" name="name" type="text" maxlength="100" required>
+                        <label for="hourly-rate">Internal hourly rate (€ per hour)</label>
+                        <input id="hourly-rate" name="hourlyRate" type="number" min="0" step="0.01" value="0.00" required>
+                        <div class="form-actions">
+                            <button id="activity-submit" type="submit">Add activity</button>
+                            <button id="activity-cancel" class="button-secondary" type="button" hidden>Cancel edit</button>
+                        </div>
+                    </form>
+                    <p id="activities-message" role="status" aria-live="polite"></p>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Activity</th>
+                                    <th scope="col">Internal hourly rate</th>
+                                    <th scope="col">Type</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activity-rows"></tbody>
+                        </table>
+                    </div>
+                </section>
+                <section id="persons-panel" role="tabpanel" aria-labelledby="persons-tab" hidden>
+                    <h2>Persons</h2>
+                    <p>Manage the people whose time may be recorded.</p>
+                    <form id="person-form">
+                        <h3 id="person-form-heading">Add a person</h3>
+                        <label for="person-name">Person name</label>
+                        <input id="person-name" name="name" type="text" maxlength="100" required>
+                        <div class="form-actions">
+                            <button id="person-submit" type="submit">Add person</button>
+                            <button id="person-cancel" class="button-secondary" type="button" hidden>Cancel edit</button>
+                        </div>
+                    </form>
+                    <p id="persons-message" role="status" aria-live="polite"></p>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Person</th>
+                                    <th scope="col">Type</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="person-rows"></tbody>
+                        </table>
+                    </div>
+                </section>
+                <section id="account-panel" role="tabpanel" aria-labelledby="account-tab" hidden>
+                    <h2>Account</h2>
+                    <h3>Change password</h3>
+                    <p id="password-message" role="status" aria-live="polite"></p>
+                    <form id="password-form">
+                        <label for="current-password">Current password</label>
+                        <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required>
+                        <label for="new-password">New password</label>
+                        <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="4" maxlength="1024" required>
+                        <button type="submit">Update password</button>
+                    </form>
+                </section>
+            </div>
+        </div>
     </main>
 </body>
 </html>

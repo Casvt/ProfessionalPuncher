@@ -3,6 +3,10 @@ const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 const PASSWORD_ITERATIONS = 100_000;
 const MIN_PASSWORD_LENGTH = 4;
 const MAX_PASSWORD_LENGTH = 1024;
+const MAX_PROJECT_NAME_LENGTH = 100;
+const MAX_ACTIVITY_NAME_LENGTH = 100;
+const MAX_PERSON_NAME_LENGTH = 100;
+const FINANCIAL_IMPACTS = new Set(["positive", "neutral", "negative"]);
 const encoder = new TextEncoder();
 const publicAssetPaths = new Set(["/", "/index.html", "/css/index.css", "/js/commons.js", "/js/index.js", "/favicon.ico"]);
 
@@ -19,7 +23,7 @@ export default {
                 return jsonResponse({error: "Authentication required."}, 401);
             }
 
-            return handleApiRequest(request, env);
+            return handleApiRequest(request, env, url);
         }
 
         if (publicAssetPaths.has(url.pathname) && ["GET", "HEAD"].includes(request.method)) {
@@ -183,8 +187,371 @@ async function getAuthConfig(env) {
     ).first();
 }
 
-async function handleApiRequest() {
+async function handleApiRequest(request, env, url) {
+    if (url.pathname === "/api/projects") {
+        if (request.method === "GET") {
+            const result = await env.DB.prepare(
+                "SELECT id, name, financial_impact AS financialImpact, is_system AS isSystem FROM projects ORDER BY is_system DESC, name COLLATE NOCASE"
+            ).all();
+            return jsonResponse({projects: result.results});
+        }
+
+        if (request.method === "POST") {
+            return createProject(request, env);
+        }
+
+        return jsonResponse({error: "Method Not Allowed"}, 405);
+    }
+
+    if (url.pathname === "/api/activities") {
+        if (request.method === "GET") {
+            const result = await env.DB.prepare(
+                "SELECT id, name, hourly_rate_cents AS hourlyRateCents, is_lost_time AS isLostTime FROM activities ORDER BY is_lost_time DESC, name COLLATE NOCASE"
+            ).all();
+            return jsonResponse({
+                activities: result.results.map(activity => ({
+                    id: activity.id,
+                    name: activity.name,
+                    hourlyRate: activity.hourlyRateCents / 100,
+                    isLostTime: activity.isLostTime
+                }))
+            });
+        }
+
+        if (request.method === "POST") {
+            return createActivity(request, env);
+        }
+
+        return jsonResponse({error: "Method Not Allowed"}, 405);
+    }
+
+    if (url.pathname === "/api/persons") {
+        if (request.method === "GET") {
+            const result = await env.DB.prepare(
+                "SELECT id, name, is_self AS isSelf FROM persons ORDER BY is_self DESC, name COLLATE NOCASE"
+            ).all();
+            return jsonResponse({persons: result.results});
+        }
+
+        if (request.method === "POST") {
+            return createPerson(request, env);
+        }
+
+        return jsonResponse({error: "Method Not Allowed"}, 405);
+    }
+
+    const projectMatch = url.pathname.match(/^\/api\/projects\/([1-9]\d*)$/);
+    if (projectMatch) {
+        const projectId = Number(projectMatch[1]);
+        if (!Number.isSafeInteger(projectId)) {
+            return jsonResponse({error: "Invalid project ID."}, 400);
+        }
+
+        if (request.method === "PUT") {
+            return updateProject(request, env, projectId);
+        }
+
+        if (request.method === "DELETE") {
+            return deleteProject(env, projectId);
+        }
+
+        return jsonResponse({error: "Method Not Allowed"}, 405);
+    }
+
+    const activityMatch = url.pathname.match(/^\/api\/activities\/([1-9]\d*)$/);
+    if (activityMatch) {
+        const activityId = Number(activityMatch[1]);
+        if (!Number.isSafeInteger(activityId)) {
+            return jsonResponse({error: "Invalid activity ID."}, 400);
+        }
+
+        if (request.method === "PUT") {
+            return updateActivity(request, env, activityId);
+        }
+
+        if (request.method === "DELETE") {
+            return deleteActivity(env, activityId);
+        }
+
+        return jsonResponse({error: "Method Not Allowed"}, 405);
+    }
+
+    const personMatch = url.pathname.match(/^\/api\/persons\/([1-9]\d*)$/);
+    if (personMatch) {
+        const personId = Number(personMatch[1]);
+        if (!Number.isSafeInteger(personId)) {
+            return jsonResponse({error: "Invalid person ID."}, 400);
+        }
+
+        if (request.method === "PUT") {
+            return updatePerson(request, env, personId);
+        }
+
+        if (request.method === "DELETE") {
+            return deletePerson(env, personId);
+        }
+
+        return jsonResponse({error: "Method Not Allowed"}, 405);
+    }
+
     return jsonResponse({error: "Not Found"}, 404);
+}
+
+async function createProject(request, env) {
+    const project = await readProjectBody(request);
+    if (!project) {
+        return jsonResponse({error: `Enter a project name of 1 to ${MAX_PROJECT_NAME_LENGTH} characters and select a financial impact.`}, 400);
+    }
+
+    try {
+        await env.DB.prepare(
+            "INSERT INTO projects (name, financial_impact) VALUES (?, ?)"
+        ).bind(project.name, project.financialImpact).run();
+    } catch (error) {
+        if (isProjectNameConflict(error)) {
+            return jsonResponse({error: "A project with that name already exists."}, 409);
+        }
+        throw error;
+    }
+
+    return jsonResponse({ok: true}, 201);
+}
+
+async function updateProject(request, env, projectId) {
+    const project = await readProjectBody(request);
+    if (!project) {
+        return jsonResponse({error: `Enter a project name of 1 to ${MAX_PROJECT_NAME_LENGTH} characters and select a financial impact.`}, 400);
+    }
+
+    const existing = await env.DB.prepare(
+        "SELECT name, is_system FROM projects WHERE id = ?"
+    ).bind(projectId).first();
+    if (!existing) {
+        return jsonResponse({error: "Project not found."}, 404);
+    }
+    if (existing.is_system && project.name !== existing.name) {
+        return jsonResponse({error: "The No project entry name cannot be changed."}, 409);
+    }
+
+    try {
+        await env.DB.prepare(
+            "UPDATE projects SET name = ?, financial_impact = ?, updated_at = datetime('now') WHERE id = ?"
+        ).bind(project.name, project.financialImpact, projectId).run();
+    } catch (error) {
+        if (isProjectNameConflict(error)) {
+            return jsonResponse({error: "A project with that name already exists."}, 409);
+        }
+        throw error;
+    }
+
+    return jsonResponse({ok: true});
+}
+
+async function createActivity(request, env) {
+    const activity = await readActivityBody(request);
+    if (!activity) {
+        return jsonResponse({error: `Enter an activity name of 1 to ${MAX_ACTIVITY_NAME_LENGTH} characters and a valid non-negative internal hourly rate.`}, 400);
+    }
+
+    try {
+        await env.DB.prepare(
+            "INSERT INTO activities (name, hourly_rate_cents) VALUES (?, ?)"
+        ).bind(activity.name, activity.hourlyRateCents).run();
+    } catch (error) {
+        if (isActivityNameConflict(error)) {
+            return jsonResponse({error: "An activity with that name already exists."}, 409);
+        }
+        throw error;
+    }
+
+    return jsonResponse({ok: true}, 201);
+}
+
+async function createPerson(request, env) {
+    const person = await readPersonBody(request);
+    if (!person) {
+        return jsonResponse({error: `Enter a person name of 1 to ${MAX_PERSON_NAME_LENGTH} characters.`}, 400);
+    }
+
+    try {
+        await env.DB.prepare(
+            "INSERT INTO persons (name) VALUES (?)"
+        ).bind(person.name).run();
+    } catch (error) {
+        if (isPersonNameConflict(error)) {
+            return jsonResponse({error: "A person with that name already exists."}, 409);
+        }
+        throw error;
+    }
+
+    return jsonResponse({ok: true}, 201);
+}
+
+async function updatePerson(request, env, personId) {
+    const person = await readPersonBody(request);
+    if (!person) {
+        return jsonResponse({error: `Enter a person name of 1 to ${MAX_PERSON_NAME_LENGTH} characters.`}, 400);
+    }
+
+    const existing = await env.DB.prepare(
+        "SELECT id FROM persons WHERE id = ?"
+    ).bind(personId).first();
+    if (!existing) {
+        return jsonResponse({error: "Person not found."}, 404);
+    }
+
+    try {
+        await env.DB.prepare(
+            "UPDATE persons SET name = ?, updated_at = datetime('now') WHERE id = ?"
+        ).bind(person.name, personId).run();
+    } catch (error) {
+        if (isPersonNameConflict(error)) {
+            return jsonResponse({error: "A person with that name already exists."}, 409);
+        }
+        throw error;
+    }
+
+    return jsonResponse({ok: true});
+}
+
+async function deletePerson(env, personId) {
+    const existing = await env.DB.prepare(
+        "SELECT is_self FROM persons WHERE id = ?"
+    ).bind(personId).first();
+    if (!existing) {
+        return jsonResponse({error: "Person not found."}, 404);
+    }
+    if (existing.is_self) {
+        return jsonResponse({error: "Your person entry cannot be deleted."}, 409);
+    }
+
+    await env.DB.prepare("DELETE FROM persons WHERE id = ?").bind(personId).run();
+    return jsonResponse({ok: true});
+}
+
+async function updateActivity(request, env, activityId) {
+    const activity = await readActivityBody(request);
+    if (!activity) {
+        return jsonResponse({error: `Enter an activity name of 1 to ${MAX_ACTIVITY_NAME_LENGTH} characters and a valid non-negative internal hourly rate.`}, 400);
+    }
+
+    const existing = await env.DB.prepare(
+        "SELECT is_lost_time FROM activities WHERE id = ?"
+    ).bind(activityId).first();
+    if (!existing) {
+        return jsonResponse({error: "Activity not found."}, 404);
+    }
+
+    try {
+        await env.DB.prepare(
+            "UPDATE activities SET name = ?, hourly_rate_cents = ?, updated_at = datetime('now') WHERE id = ?"
+        ).bind(activity.name, activity.hourlyRateCents, activityId).run();
+    } catch (error) {
+        if (isActivityNameConflict(error)) {
+            return jsonResponse({error: "An activity with that name already exists."}, 409);
+        }
+        throw error;
+    }
+
+    return jsonResponse({ok: true});
+}
+
+async function deleteActivity(env, activityId) {
+    const existing = await env.DB.prepare(
+        "SELECT is_lost_time FROM activities WHERE id = ?"
+    ).bind(activityId).first();
+    if (!existing) {
+        return jsonResponse({error: "Activity not found."}, 404);
+    }
+    if (existing.is_lost_time) {
+        return jsonResponse({error: "The Lost time activity cannot be deleted."}, 409);
+    }
+
+    await env.DB.prepare("DELETE FROM activities WHERE id = ?").bind(activityId).run();
+    return jsonResponse({ok: true});
+}
+
+async function deleteProject(env, projectId) {
+    const existing = await env.DB.prepare(
+        "SELECT is_system FROM projects WHERE id = ?"
+    ).bind(projectId).first();
+    if (!existing) {
+        return jsonResponse({error: "Project not found."}, 404);
+    }
+    if (existing.is_system) {
+        return jsonResponse({error: "The No project entry cannot be deleted."}, 409);
+    }
+
+    await env.DB.prepare("DELETE FROM projects WHERE id = ?").bind(projectId).run();
+    return jsonResponse({ok: true});
+}
+
+async function readProjectBody(request) {
+    const body = await readJsonBody(request);
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        typeof body.name !== "string" ||
+        typeof body.financialImpact !== "string" ||
+        !FINANCIAL_IMPACTS.has(body.financialImpact)) {
+        return null;
+    }
+
+    const name = body.name.trim();
+    if (name.length === 0 || name.length > MAX_PROJECT_NAME_LENGTH) {
+        return null;
+    }
+
+    return {name, financialImpact: body.financialImpact};
+}
+
+async function readActivityBody(request) {
+    const body = await readJsonBody(request);
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        typeof body.name !== "string" ||
+        typeof body.hourlyRate !== "number" ||
+        !Number.isFinite(body.hourlyRate) ||
+        body.hourlyRate < 0) {
+        return null;
+    }
+
+    const name = body.name.trim();
+    const hourlyRateCents = Math.round(body.hourlyRate * 100);
+    if (name.length === 0 || name.length > MAX_ACTIVITY_NAME_LENGTH ||
+        !Number.isSafeInteger(hourlyRateCents) ||
+        Math.abs(body.hourlyRate - hourlyRateCents / 100) >= 1e-9) {
+        return null;
+    }
+
+    return {name, hourlyRateCents};
+}
+
+async function readPersonBody(request) {
+    const body = await readJsonBody(request);
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        typeof body.name !== "string") {
+        return null;
+    }
+
+    const name = body.name.trim();
+    if (name.length === 0 || name.length > MAX_PERSON_NAME_LENGTH) {
+        return null;
+    }
+
+    return {name};
+}
+
+function isProjectNameConflict(error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    return message.includes("unique constraint failed: projects.name");
+}
+
+function isActivityNameConflict(error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    return message.includes("unique constraint failed: activities.name");
+}
+
+function isPersonNameConflict(error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    return message.includes("unique constraint failed: persons.name");
 }
 
 async function readJsonBody(request) {
