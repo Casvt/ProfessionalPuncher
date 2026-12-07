@@ -4,12 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="stylesheet" href="css/index.css">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/index.css">
+    <script src="/js/commons.js" defer></script>
     <script src="js/index.js" defer></script>
 
     <title>Professional Puncher</title>
 </head>
-<body>
-    <h1>This is Professional Puncher</h1>
+<body class="login-page">
+    <main class="login-card">
+        <h1>Professional Puncher</h1>
+
+        <section id="login-view" aria-labelledby="login-heading">
+            <h2 id="login-heading">Log in</h2>
+            <p id="login-message" role="status" aria-live="polite"></p>
+            <form id="login-form">
+                <label for="login-password">Password</label>
+                <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+                <button id="login-button" type="submit" disabled>Log in</button>
+            </form>
+        </section>
+    </main>
 </body>
 </html>

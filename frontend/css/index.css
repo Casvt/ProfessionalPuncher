@@ -1,0 +1,162 @@
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    color-scheme: dark;
+    --background: #07090c;
+    --surface: #101318;
+    --border: #282d35;
+    --text: #edf0f2;
+    --accent: #f4a261;
+    --accent-hover: #ffb77f;
+    --accent-text: #21140c;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    background: var(--background);
+    font: 16px/1.5 system-ui, sans-serif;
+}
+
+body.login-page {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 1.5rem;
+}
+
+.login-card {
+    width: min(100%, 28rem);
+    padding: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 45%);
+}
+
+.site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1rem clamp(1rem, 4vw, 3rem);
+    background: #0c0e12;
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    color: var(--text);
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.page-content {
+    width: min(100%, 64rem);
+    margin: 0 auto;
+    padding: 3rem clamp(1rem, 4vw, 3rem);
+}
+
+form {
+    display: grid;
+    gap: 0.75rem;
+}
+
+#password-form {
+    width: min(100%, 32rem);
+}
+
+input,
+button,
+.button {
+    min-height: 2.75rem;
+    padding: 0.625rem 0.75rem;
+    font: inherit;
+}
+
+input {
+    width: 100%;
+    color: var(--text);
+    background: #090b0f;
+    border: 1px solid #3a4049;
+    border-radius: 0.25rem;
+}
+
+input:focus {
+    border-color: var(--accent);
+    outline: 1px solid var(--accent);
+}
+
+button,
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--accent-text);
+    background: var(--accent);
+    border: 0;
+    border-radius: 0.25rem;
+    font: inherit;
+    text-decoration: none;
+    transition: background-color 120ms ease;
+}
+
+button:hover,
+.button:hover {
+    background: var(--accent-hover);
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.button-secondary {
+    color: var(--text);
+    background: #1b2027;
+    border: 1px solid #383f49;
+}
+
+.button-secondary:hover {
+    background: #272d35;
+}
+
+[role="status"]:empty {
+    display: none;
+}
+
+[role="status"] {
+    color: #ff9a9a;
+}
+
+.status-success {
+    color: #8bd49c;
+}
+
+@media (max-width: 36rem) {
+    .site-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .page-content {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+    }
+
+    .login-card {
+        padding: 1.5rem;
+    }
+}
