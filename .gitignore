@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Wrangler
 .wrangler
+
+# Custom files
+commands.txt
