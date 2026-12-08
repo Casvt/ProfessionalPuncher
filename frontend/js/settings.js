@@ -35,6 +35,8 @@ const personFormMessage = document.getElementById("person-form-message");
 const personRows = document.getElementById("person-rows");
 const personsMessage = document.getElementById("persons-message");
 const passwordForm = document.getElementById("password-form");
+const currentPassword = document.getElementById("current-password");
+const newPassword = document.getElementById("new-password");
 const passwordMessage = document.getElementById("password-message");
 const passwordSubmit = passwordForm.querySelector("button[type='submit']");
 let editingProjectId = null;
@@ -451,12 +453,11 @@ passwordForm.addEventListener("submit", async event => {
     passwordMessage.classList.remove("status-success");
     passwordMessage.textContent = "";
     passwordSubmit.disabled = true;
-    const formData = new FormData(passwordForm);
 
     try {
         await postJson("/api/auth/password", {
-            currentPassword: formData.get("currentPassword"),
-            newPassword: formData.get("newPassword")
+            currentPassword: currentPassword.value,
+            newPassword: newPassword.value
         });
         passwordForm.reset();
         passwordMessage.classList.add("status-success");
