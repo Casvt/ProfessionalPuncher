@@ -212,6 +212,7 @@ els.newPunchForm.addEventListener("submit", async event => {
             endTime,
             description: formData.get("description")
         });
+        notifyStatisticsChanged();
 
         els.newPunchForm.reset();
         setEntryMode("timer");
@@ -308,9 +309,11 @@ async function stopTimer(timerId) {
 
     savingTimerIds.add(timerId);
     renderActiveTimers();
+    let didSavePunch = false;
     try {
         for (const punch of timerPunches) {
             await postJson("/api/punches", punch);
+            didSavePunch = true;
         }
         activeTimers = activeTimers.filter(entry => entry.id !== timerId);
         persistTimers();
@@ -319,6 +322,9 @@ async function stopTimer(timerId) {
             els.newPunchMessage.textContent = "Punch completed.";
         }
     } finally {
+        if (didSavePunch) {
+            notifyStatisticsChanged();
+        }
         savingTimerIds.delete(timerId);
         renderActiveTimers();
     }
@@ -552,6 +558,7 @@ els.editForm.addEventListener("submit", async event => {
             endTime: formData.get("endTime"),
             description: formData.get("description")
         });
+        notifyStatisticsChanged();
         els.dialog.close();
         await loadPunches();
     } catch (error) {
@@ -567,10 +574,15 @@ async function removePunch(punch) {
     }
     try {
         await deleteJson(`/api/punches/${punch.id}`);
+        notifyStatisticsChanged();
         await loadPunches();
     } catch (error) {
         els.message.textContent = error.message;
     }
+}
+
+function notifyStatisticsChanged() {
+    window.dispatchEvent(new Event("time-punches-changed"));
 }
 
 loadPunches();

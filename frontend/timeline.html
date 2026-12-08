@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/css/timeline.css">
     <script src="/js/commons.js" defer></script>
     <script src="/js/timeline.js" defer></script>
+    <script src="/js/statistics.js" defer></script>
 
     <title>Timeline - Professional Puncher</title>
 </head>
@@ -146,7 +147,26 @@
             </div>
         </section>
         <section id="statistics-panel" role="tabpanel" aria-labelledby="statistics-tab" hidden>
-            <p>Statistics will be available here later.</p>
+            <section class="statistics-section" aria-labelledby="project-statistics-heading">
+                <h2 id="project-statistics-heading">Statistics per project</h2>
+                <div id="project-statistics"></div>
+            </section>
+            <section class="statistics-section" aria-labelledby="period-statistics-heading">
+                <h2 id="period-statistics-heading">Statistics per time period</h2>
+                <p id="statistics-message" role="status" aria-live="polite"></p>
+                <div class="table-container">
+                    <table class="entry-table statistics-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Time period</th>
+                                <th scope="col">Total time</th>
+                                <th scope="col">Total costs</th>
+                            </tr>
+                        </thead>
+                        <tbody id="period-statistics-rows"></tbody>
+                    </table>
+                </div>
+            </section>
         </section>
     </main>
 

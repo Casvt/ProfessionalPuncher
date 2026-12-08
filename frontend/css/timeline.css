@@ -203,6 +203,58 @@
     margin-bottom: 1rem;
 }
 
+#statistics-panel {
+    display: grid;
+    gap: 2rem;
+}
+
+.statistics-section {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.statistics-section h2,
+.statistics-section h3 {
+    margin: 0;
+}
+
+.statistics-table {
+    min-width: 38rem;
+}
+
+.statistics-table td:not(:first-child) {
+    white-space: nowrap;
+}
+
+#project-statistics {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.project-statistics-group {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.project-statistics-group h3,
+.project-statistics-range {
+    margin: 0;
+}
+
+.project-statistics-range {
+    color: #a2aab3;
+}
+
+.statistics-total-row {
+    font-weight: 700;
+}
+
+#statistics-message:empty {
+    display: none;
+}
+
 #timeline-table {
     min-width: 48rem;
 }

@@ -238,6 +238,19 @@ async function handleApiRequest(request, env, url) {
         return jsonResponse({error: "Method Not Allowed"}, 405);
     }
 
+    if (url.pathname === "/api/statistics") {
+        if (request.method !== "GET") {
+            return jsonResponse({error: "Method Not Allowed"}, 405);
+        }
+
+        const today = url.searchParams.get("today");
+        if (!isValidDate(today)) {
+            return jsonResponse({error: "Select a valid statistics date."}, 400);
+        }
+
+        return getStatistics(env, today);
+    }
+
     const punchMatch = url.pathname.match(/^\/api\/punches\/([1-9]\d*)$/);
     if (punchMatch) {
         const punchId = Number(punchMatch[1]);
@@ -363,6 +376,96 @@ async function handleApiRequest(request, env, url) {
     }
 
     return jsonResponse({error: "Not Found"}, 404);
+}
+
+async function getStatistics(env, today) {
+    const punchTotals = `WITH punch_durations AS (
+        SELECT
+            p.project_id,
+            p.activity_id,
+            p.person_id,
+            p.punch_date,
+            ((CAST(substr(p.end_time, 1, 2) AS INTEGER) * 60 +
+                CAST(substr(p.end_time, 4, 2) AS INTEGER)) -
+                (CAST(substr(p.start_time, 1, 2) AS INTEGER) * 60 +
+                CAST(substr(p.start_time, 4, 2) AS INTEGER))) * 60 AS duration_seconds
+        FROM time_punches p
+    ), punch_totals AS (
+        SELECT
+            pd.project_id,
+            pd.activity_id,
+            pd.person_id,
+            a.name AS activity_name,
+            pd.punch_date,
+            pd.duration_seconds,
+            CAST(ROUND(a.hourly_rate_cents * pd.duration_seconds / 3600.0) AS INTEGER) AS cost_cents
+        FROM punch_durations pd
+        JOIN activities a ON a.id = pd.activity_id
+    )`;
+    const [projectResult, activityResult, periodResult] = await Promise.all([
+        env.DB.prepare(
+            `${punchTotals}
+            SELECT
+                pr.id AS projectId,
+                pr.name AS projectName,
+                COALESCE(SUM(pt.duration_seconds), 0) AS totalDurationSeconds,
+                COALESCE(SUM(pt.cost_cents), 0) AS totalCostCents,
+                MIN(pt.duration_seconds) AS minDurationSeconds,
+                MAX(pt.duration_seconds) AS maxDurationSeconds
+            FROM projects pr
+            LEFT JOIN punch_totals pt ON pt.project_id = pr.id
+            GROUP BY pr.id
+            ORDER BY pr.is_system DESC, pr.name COLLATE NOCASE`
+        ).all(),
+        env.DB.prepare(
+            `${punchTotals}
+            SELECT
+                pt.project_id AS projectId,
+                pt.activity_id AS activityId,
+                pt.activity_name AS activityName,
+                SUM(pt.duration_seconds) AS totalDurationSeconds,
+                SUM(pt.cost_cents) AS totalCostCents
+            FROM punch_totals pt
+            GROUP BY pt.project_id, pt.activity_id
+            ORDER BY pt.project_id, pt.activity_name COLLATE NOCASE`
+        ).all(),
+        env.DB.prepare(
+            `${punchTotals},
+            period_ranges(name, start_modifier, sort_order) AS (
+                VALUES ('day', '0 days', 1), ('week', '-6 days', 2), ('month', '-29 days', 3)
+            )
+            SELECT
+                ranges.name,
+                COALESCE(SUM(pt.duration_seconds), 0) AS totalDurationSeconds,
+                COALESCE(SUM(pt.cost_cents), 0) AS totalCostCents
+            FROM period_ranges ranges
+            LEFT JOIN punch_totals pt
+                ON pt.punch_date BETWEEN date(?, ranges.start_modifier) AND date(?)
+                AND pt.person_id IN (SELECT id FROM persons WHERE is_self = 1)
+            GROUP BY ranges.name, ranges.sort_order
+            ORDER BY ranges.sort_order`
+        ).bind(today, today).all()
+    ]);
+
+    const activityByProject = new Map();
+    for (const activity of activityResult.results) {
+        const activities = activityByProject.get(activity.projectId) || [];
+        activities.push({
+            activityId: activity.activityId,
+            activityName: activity.activityName,
+            totalDurationSeconds: activity.totalDurationSeconds,
+            totalCostCents: activity.totalCostCents
+        });
+        activityByProject.set(activity.projectId, activities);
+    }
+
+    return jsonResponse({
+        projects: projectResult.results.map(project => ({
+            ...project,
+            activities: activityByProject.get(project.projectId) || []
+        })),
+        periods: periodResult.results
+    });
 }
 
 async function createProject(request, env) {
