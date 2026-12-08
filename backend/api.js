@@ -8,7 +8,13 @@ const MAX_ACTIVITY_NAME_LENGTH = 100;
 const MAX_PERSON_NAME_LENGTH = 100;
 const FINANCIAL_IMPACTS = new Set(["positive", "neutral", "negative"]);
 const encoder = new TextEncoder();
-const publicAssetPaths = new Set(["/", "/index.html", "/css/index.css", "/js/commons.js", "/js/index.js", "/favicon.ico"]);
+const publicAssetPaths = new Set([
+    "/",
+    "/index.html",
+    "/css/commons.css", "/css/index.css",
+    "/js/commons.js", "/js/index.js",
+    "/favicon.ico"
+]);
 
 export default {
     async fetch(request, env) {

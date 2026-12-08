@@ -1,6 +1,5 @@
 const logoutButton = document.getElementById("logout-button");
-const pageMessage = document.getElementById("page-message");
-const settingsTabs = document.querySelector(".settings-tabs");
+const settingsTabs = document.getElementById("tab-container");
 const tabButtons = [...document.querySelectorAll("[role='tab']")];
 const panels = [...document.querySelectorAll("[role='tabpanel']")];
 const projectForm = document.getElementById("project-form");
@@ -106,6 +105,7 @@ async function loadProjects() {
         const result = await getJson("/api/projects");
         renderProjects(result.projects);
     } catch (error) {
+        console.log(error)
         projectsMessage.classList.remove("status-success");
         projectsMessage.textContent = `Unable to load projects: ${error.message}`;
     }
@@ -123,28 +123,19 @@ function renderProjects(projects) {
         nameCell.textContent = project.name;
         impactCell.textContent = formatFinancialImpact(project.financialImpact);
 
-        const actions = document.createElement("div");
-        actions.className = "table-actions";
         const editButton = document.createElement("button");
         editButton.type = "button";
-        editButton.textContent = "Edit";
+        editButton.appendChild(createIcon("icon-edit"))
         editButton.addEventListener("click", () => startProjectEdit(project));
-        actions.append(editButton);
+        actionsCell.append(editButton);
 
-        if (project.isSystem) {
-            const systemLabel = document.createElement("span");
-            systemLabel.className = "project-system-label";
-            systemLabel.textContent = "Required";
-            actions.prepend(systemLabel);
-        } else {
+        if (!project.isSystem) {
             const deleteButton = document.createElement("button");
             deleteButton.type = "button";
-            deleteButton.className = "button-secondary";
-            deleteButton.textContent = "Delete";
+            deleteButton.appendChild(createIcon("icon-delete"))
             deleteButton.addEventListener("click", () => removeProject(project));
-            actions.append(deleteButton);
+            actionsCell.append(deleteButton);
         }
-        actionsCell.append(actions);
 
         row.append(nameCell, impactCell, actionsCell);
         projectRows.append(row);
@@ -153,9 +144,9 @@ function renderProjects(projects) {
 
 function formatFinancialImpact(value) {
     return {
-        positive: "Positive — generates revenue",
-        neutral: "Neutral — no direct financial impact",
-        negative: "Negative — incurs cost"
+        positive: "Positive",
+        neutral: "Neutral",
+        negative: "Negative"
     }[value] || value;
 }
 
@@ -246,34 +237,26 @@ function renderActivities(activities) {
         const row = document.createElement("tr");
         const nameCell = document.createElement("td");
         const rateCell = document.createElement("td");
-        const typeCell = document.createElement("td");
         const actionsCell = document.createElement("td");
 
         nameCell.textContent = activity.name;
         rateCell.textContent = `€${activity.hourlyRate.toFixed(2)} / hour`;
-        typeCell.textContent = activity.isLostTime ? "Lost time (required)" : "Regular activity";
 
-        const actions = document.createElement("div");
-        actions.className = "table-actions";
         const editButton = document.createElement("button");
         editButton.type = "button";
-        editButton.textContent = "Edit";
+        editButton.appendChild(createIcon("icon-edit"))
         editButton.addEventListener("click", () => startActivityEdit(activity));
-        actions.append(editButton);
+        actionsCell.append(editButton);
 
-        if (activity.isLostTime) {
-            editButton.setAttribute("aria-label", `Edit required Lost time activity, ${activity.name}`);
-        } else {
+        if (!activity.isLostTime) {
             const deleteButton = document.createElement("button");
             deleteButton.type = "button";
-            deleteButton.className = "button-secondary";
-            deleteButton.textContent = "Delete";
+            deleteButton.appendChild(createIcon("icon-delete"))
             deleteButton.addEventListener("click", () => removeActivity(activity));
-            actions.append(deleteButton);
+            actionsCell.append(deleteButton);
         }
 
-        actionsCell.append(actions);
-        row.append(nameCell, rateCell, typeCell, actionsCell);
+        row.append(nameCell, rateCell, actionsCell);
         activityRows.append(row);
     }
 }
@@ -360,32 +343,26 @@ function renderPersons(persons) {
     for (const person of persons) {
         const row = document.createElement("tr");
         const nameCell = document.createElement("td");
-        const typeCell = document.createElement("td");
         const actionsCell = document.createElement("td");
-        const actions = document.createElement("div");
         const editButton = document.createElement("button");
 
         nameCell.textContent = person.name;
-        typeCell.textContent = person.isSelf ? "You (required)" : "Person";
-        actions.className = "table-actions";
+        if (person.isSelf)
+            nameCell.textContent += " (You)"
         editButton.type = "button";
-        editButton.textContent = "Edit";
+        editButton.appendChild(createIcon("icon-edit"))
         editButton.addEventListener("click", () => startPersonEdit(person));
-        actions.append(editButton);
+        actionsCell.append(editButton);
 
-        if (person.isSelf) {
-            editButton.setAttribute("aria-label", `Edit your required person entry, ${person.name}`);
-        } else {
+        if (!person.isSelf) {
             const deleteButton = document.createElement("button");
             deleteButton.type = "button";
-            deleteButton.className = "button-secondary";
-            deleteButton.textContent = "Delete";
+            deleteButton.appendChild(createIcon("icon-delete"))
             deleteButton.addEventListener("click", () => removePerson(person));
-            actions.append(deleteButton);
+            actionsCell.append(deleteButton);
         }
 
-        actionsCell.append(actions);
-        row.append(nameCell, typeCell, actionsCell);
+        row.append(nameCell, actionsCell);
         personRows.append(row);
     }
 }
@@ -449,18 +426,10 @@ passwordForm.addEventListener("submit", async event => {
     }
 });
 
-logoutButton.addEventListener("click", async () => {
-    logoutButton.disabled = true;
-    pageMessage.textContent = "";
-
-    try {
-        await postJson("/api/auth/logout", {});
-        window.location.assign("/");
-    } catch (error) {
-        pageMessage.textContent = error.message;
-        logoutButton.disabled = false;
-    }
-});
+logoutButton.onclick = async () => {
+    await postJson("/api/auth/logout", {})
+    window.location.href = "/"
+}
 
 loadProjects();
 loadActivities();
