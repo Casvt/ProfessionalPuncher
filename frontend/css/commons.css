@@ -58,6 +58,9 @@ nav {
     gap: 0.75rem;
     
     & > * {
+        display: flex;
+        align-items: center;
+
         padding: .35rem .5rem;
     }
 }
