@@ -2,27 +2,36 @@ const logoutButton = document.getElementById("logout-button");
 const settingsTabs = document.getElementById("tab-container");
 const tabButtons = [...document.querySelectorAll("[role='tab']")];
 const panels = [...document.querySelectorAll("[role='tabpanel']")];
+const addProjectButton = document.getElementById("add-project-button");
+const projectDialog = document.getElementById("project-dialog");
 const projectForm = document.getElementById("project-form");
 const projectFormHeading = document.getElementById("project-form-heading");
 const projectName = document.getElementById("project-name");
 const financialImpact = document.getElementById("financial-impact");
 const projectSubmit = document.getElementById("project-submit");
 const projectCancel = document.getElementById("project-cancel");
+const projectFormMessage = document.getElementById("project-form-message");
 const projectRows = document.getElementById("project-rows");
 const projectsMessage = document.getElementById("projects-message");
+const addActivityButton = document.getElementById("add-activity-button");
+const activityDialog = document.getElementById("activity-dialog");
 const activityForm = document.getElementById("activity-form");
 const activityFormHeading = document.getElementById("activity-form-heading");
 const activityName = document.getElementById("activity-name");
 const hourlyRate = document.getElementById("hourly-rate");
 const activitySubmit = document.getElementById("activity-submit");
 const activityCancel = document.getElementById("activity-cancel");
+const activityFormMessage = document.getElementById("activity-form-message");
 const activityRows = document.getElementById("activity-rows");
 const activitiesMessage = document.getElementById("activities-message");
+const addPersonButton = document.getElementById("add-person-button");
+const personDialog = document.getElementById("person-dialog");
 const personForm = document.getElementById("person-form");
 const personFormHeading = document.getElementById("person-form-heading");
 const personName = document.getElementById("person-name");
 const personSubmit = document.getElementById("person-submit");
 const personCancel = document.getElementById("person-cancel");
+const personFormMessage = document.getElementById("person-form-message");
 const personRows = document.getElementById("person-rows");
 const personsMessage = document.getElementById("persons-message");
 const passwordForm = document.getElementById("password-form");
@@ -70,10 +79,17 @@ function selectTab(selectedIndex) {
     });
 }
 
+addProjectButton.addEventListener("click", () => {
+    resetProjectForm();
+    projectDialog.showModal();
+    projectName.focus();
+});
+
 projectForm.addEventListener("submit", async event => {
     event.preventDefault();
     projectsMessage.classList.remove("status-success");
     projectsMessage.textContent = "";
+    projectFormMessage.textContent = "";
     projectSubmit.disabled = true;
 
     try {
@@ -92,7 +108,7 @@ projectForm.addEventListener("submit", async event => {
         projectsMessage.textContent = isEditing ? "Project updated." : "Project added.";
         await loadProjects();
     } catch (error) {
-        projectsMessage.textContent = error.message;
+        projectFormMessage.textContent = error.message;
     } finally {
         projectSubmit.disabled = false;
     }
@@ -153,11 +169,12 @@ function formatFinancialImpact(value) {
 function startProjectEdit(project) {
     editingProjectId = project.id;
     projectFormHeading.textContent = project.isSystem ? "Edit No project financial impact" : "Edit project";
+    projectFormMessage.textContent = "";
     projectName.value = project.name;
     projectName.readOnly = Boolean(project.isSystem);
     financialImpact.value = project.financialImpact;
     projectSubmit.textContent = "Save changes";
-    projectCancel.hidden = false;
+    projectDialog.showModal();
     projectName.focus();
 }
 
@@ -187,13 +204,23 @@ function resetProjectForm() {
     projectName.readOnly = false;
     projectFormHeading.textContent = "Add a project";
     projectSubmit.textContent = "Add project";
-    projectCancel.hidden = true;
+    projectFormMessage.textContent = "";
+    if (projectDialog.open) {
+        projectDialog.close();
+    }
 }
+
+addActivityButton.addEventListener("click", () => {
+    resetActivityForm();
+    activityDialog.showModal();
+    activityName.focus();
+});
 
 activityForm.addEventListener("submit", async event => {
     event.preventDefault();
     activitiesMessage.classList.remove("status-success");
     activitiesMessage.textContent = "";
+    activityFormMessage.textContent = "";
     activitySubmit.disabled = true;
 
     try {
@@ -212,7 +239,7 @@ activityForm.addEventListener("submit", async event => {
         activitiesMessage.textContent = isEditing ? "Activity updated." : "Activity added.";
         await loadActivities();
     } catch (error) {
-        activitiesMessage.textContent = error.message;
+        activityFormMessage.textContent = error.message;
     } finally {
         activitySubmit.disabled = false;
     }
@@ -264,10 +291,11 @@ function renderActivities(activities) {
 function startActivityEdit(activity) {
     editingActivityId = activity.id;
     activityFormHeading.textContent = activity.isLostTime ? "Edit Lost time activity" : "Edit activity";
+    activityFormMessage.textContent = "";
     activityName.value = activity.name;
     hourlyRate.value = activity.hourlyRate.toFixed(2);
     activitySubmit.textContent = "Save changes";
-    activityCancel.hidden = false;
+    activityDialog.showModal();
     activityName.focus();
 }
 
@@ -297,13 +325,23 @@ function resetActivityForm() {
     hourlyRate.value = "0.00";
     activityFormHeading.textContent = "Add an activity";
     activitySubmit.textContent = "Add activity";
-    activityCancel.hidden = true;
+    activityFormMessage.textContent = "";
+    if (activityDialog.open) {
+        activityDialog.close();
+    }
 }
+
+addPersonButton.addEventListener("click", () => {
+    resetPersonForm();
+    personDialog.showModal();
+    personName.focus();
+});
 
 personForm.addEventListener("submit", async event => {
     event.preventDefault();
     personsMessage.classList.remove("status-success");
     personsMessage.textContent = "";
+    personFormMessage.textContent = "";
     personSubmit.disabled = true;
 
     try {
@@ -319,7 +357,7 @@ personForm.addEventListener("submit", async event => {
         personsMessage.textContent = isEditing ? "Person updated." : "Person added.";
         await loadPersons();
     } catch (error) {
-        personsMessage.textContent = error.message;
+        personFormMessage.textContent = error.message;
     } finally {
         personSubmit.disabled = false;
     }
@@ -370,9 +408,10 @@ function renderPersons(persons) {
 function startPersonEdit(person) {
     editingPersonId = person.id;
     personFormHeading.textContent = person.isSelf ? "Edit your name" : "Edit person";
+    personFormMessage.textContent = "";
     personName.value = person.name;
     personSubmit.textContent = "Save changes";
-    personCancel.hidden = false;
+    personDialog.showModal();
     personName.focus();
 }
 
@@ -401,7 +440,10 @@ function resetPersonForm() {
     personForm.reset();
     personFormHeading.textContent = "Add a person";
     personSubmit.textContent = "Add person";
-    personCancel.hidden = true;
+    personFormMessage.textContent = "";
+    if (personDialog.open) {
+        personDialog.close();
+    }
 }
 
 passwordForm.addEventListener("submit", async event => {

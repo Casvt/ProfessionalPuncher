@@ -45,21 +45,16 @@
     min-width: 0;
 }
 
-#project-form,
-#activity-form,
-#person-form,
+h2 {
+    margin-bottom: 1rem;
+}
+
 #password-form {
     width: min(100%, 32rem);
     margin: 1.5rem 0 2rem;
     
     display: grid;
     gap: .5rem;
-}
-
-#project-form h3,
-#activity-form h3,
-#person-form h3 {
-    margin-bottom: 0;
 }
 
 .form-actions {
@@ -75,6 +70,46 @@
 
 .project-system-label {
     color: #a2aab3;
+}
+
+.add-setting-item {
+    margin-bottom: 0.75rem;
+}
+
+.settings-dialog {
+    width: min(100% - 2rem, 34rem);
+    max-height: min(90dvh, 52rem);
+    margin: auto;
+    padding: 1.5rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+}
+
+.settings-dialog::backdrop {
+    background: rgb(0 0 0 / 75%);
+}
+
+.settings-dialog form {
+    display: grid;
+    gap: 0.7rem;
+}
+
+.settings-dialog form h2 {
+    margin-bottom: 0.25rem;
+}
+
+.settings-dialog .form-actions {
+    margin-top: 0.5rem;
+}
+
+.settings-dialog .form-actions button {
+    flex: 1;
+}
+
+.settings-dialog p:empty {
+    display: none;
 }
 
 #password-form {

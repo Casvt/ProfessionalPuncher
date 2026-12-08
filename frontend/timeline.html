@@ -73,8 +73,112 @@
         </nav>
     </header>
     <main>
-        <h1>Timeline</h1>
-        <p>Placeholder.</p>
+        <nav id="home-tabs" role="tablist" aria-label="Home sections" aria-orientation="horizontal">
+            <button id="timeline-tab" class="home-tab" role="tab" aria-selected="true" aria-controls="timeline-panel" tabindex="0">Timeline</button>
+            <button id="statistics-tab" class="home-tab" role="tab" aria-selected="false" aria-controls="statistics-panel" tabindex="-1">Statistics</button>
+        </nav>
+        <section id="timeline-panel" role="tabpanel" aria-labelledby="timeline-tab">
+            <section class="new-punch-section" aria-label="Add a time punch">
+                <p id="new-punch-message" role="status" aria-live="polite"></p>
+                <form id="new-punch-form">
+                    <fieldset class="entry-mode-options">
+                        <legend>Entry method</legend>
+                        <div class="entry-mode-controls">
+                            <label><input type="radio" name="entryMode" value="timer" checked> Start a timer</label>
+                            <label><input type="radio" name="entryMode" value="manual"> Enter manually</label>
+                        </div>
+                    </fieldset>
+                    <div class="punch-entry-grid" data-entry-mode="timer">
+                        <button id="punch-action-button" class="as-input confirm" type="submit">Start punch</button>
+                        <fieldset id="manual-time-fields" class="manual-time-fields" disabled hidden>
+                            <legend class="visually-hidden">Manual punch date and times</legend>
+                            <div class="punch-entry-field">
+                                <label for="new-punch-date">Date</label>
+                                <input id="new-punch-date" name="date" class="as-input" type="date" required>
+                            </div>
+                            <div class="punch-entry-field">
+                                <label for="new-punch-start">Start time</label>
+                                <input id="new-punch-start" name="startTime" class="as-input" type="time" required>
+                            </div>
+                            <div class="punch-entry-field">
+                                <label for="new-punch-end">End time</label>
+                                <input id="new-punch-end" name="endTime" class="as-input" type="time" required>
+                            </div>
+                        </fieldset>
+                        <div class="punch-entry-field punch-select-field project-field">
+                            <label for="new-punch-project">Project</label>
+                            <select id="new-punch-project" name="projectId" class="as-input" required></select>
+                        </div>
+                        <div class="punch-entry-field punch-select-field activity-field">
+                            <label for="new-punch-activity">Activity</label>
+                            <select id="new-punch-activity" name="activityId" class="as-input" required></select>
+                        </div>
+                        <div class="punch-entry-field punch-select-field person-field">
+                            <label for="new-punch-person">Person</label>
+                            <select id="new-punch-person" name="personId" class="as-input" required></select>
+                        </div>
+                        <div class="punch-entry-field punch-description-field">
+                            <label for="new-punch-description">Description (optional)</label>
+                            <textarea id="new-punch-description" name="description" class="as-input" maxlength="2000" rows="2"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </section>
+            <section id="active-timers-section" aria-labelledby="active-timers-heading" hidden>
+                <h3 id="active-timers-heading">Running punches</h3>
+                <div id="active-timers"></div>
+            </section>
+            <p id="timeline-message" role="status" aria-live="polite"></p>
+            <div class="table-container">
+                <table id="timeline-table" class="entry-table">
+                    <thead>
+                        <tr>
+                            <th class="timeline-track-heading" scope="col" aria-label="Timeline"></th>
+                            <th scope="col">Time</th>
+                            <th scope="col">Project</th>
+                            <th scope="col">Activity</th>
+                            <th scope="col">Total cost</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="timeline-rows"></tbody>
+                </table>
+            </div>
+        </section>
+        <section id="statistics-panel" role="tabpanel" aria-labelledby="statistics-tab" hidden>
+            <p>Statistics will be available here later.</p>
+        </section>
     </main>
+
+    <dialog id="edit-punch-dialog">
+        <form id="edit-punch-form">
+            <h2>Edit time punch</h2>
+            <p id="edit-punch-message" role="status" aria-live="polite"></p>
+            <label for="edit-punch-project">Project</label>
+            <select id="edit-punch-project" name="projectId" class="as-input" required></select>
+            <label for="edit-punch-activity">Activity</label>
+            <select id="edit-punch-activity" name="activityId" class="as-input" required></select>
+            <label for="edit-punch-person">Person</label>
+            <select id="edit-punch-person" name="personId" class="as-input" required></select>
+            <label for="edit-punch-date">Date</label>
+            <input id="edit-punch-date" name="date" class="as-input" type="date" required>
+            <div class="time-fields">
+                <div>
+                    <label for="edit-punch-start">Start time</label>
+                    <input id="edit-punch-start" name="startTime" class="as-input" type="time" required>
+                </div>
+                <div>
+                    <label for="edit-punch-end">End time</label>
+                    <input id="edit-punch-end" name="endTime" class="as-input" type="time" required>
+                </div>
+            </div>
+            <label for="edit-punch-description">Description (optional)</label>
+            <textarea id="edit-punch-description" name="description" class="as-input" maxlength="2000" rows="4"></textarea>
+            <div class="dialog-actions">
+                <button id="save-punch-button" class="as-input confirm" type="submit">Save changes</button>
+                <button id="cancel-punch-edit" class="as-input" type="button">Cancel</button>
+            </div>
+        </form>
+    </dialog>
 </body>
 </html>

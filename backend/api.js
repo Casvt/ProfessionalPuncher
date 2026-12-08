@@ -6,6 +6,7 @@ const MAX_PASSWORD_LENGTH = 1024;
 const MAX_PROJECT_NAME_LENGTH = 100;
 const MAX_ACTIVITY_NAME_LENGTH = 100;
 const MAX_PERSON_NAME_LENGTH = 100;
+const MAX_PUNCH_DESCRIPTION_LENGTH = 2000;
 const FINANCIAL_IMPACTS = new Set(["positive", "neutral", "negative"]);
 const encoder = new TextEncoder();
 const publicAssetPaths = new Set([
@@ -194,6 +195,67 @@ async function getAuthConfig(env) {
 }
 
 async function handleApiRequest(request, env, url) {
+    if (url.pathname === "/api/punches") {
+        if (request.method === "GET") {
+            const result = await env.DB.prepare(
+                `SELECT
+                    p.id,
+                    p.project_id AS projectId,
+                    pr.name AS projectName,
+                    p.activity_id AS activityId,
+                    a.name AS activityName,
+                    a.hourly_rate_cents AS hourlyRateCents,
+                    p.person_id AS personId,
+                    pe.name AS personName,
+                    p.punch_date AS date,
+                    p.start_time AS startTime,
+                    p.end_time AS endTime,
+                    p.description
+                FROM time_punches p
+                JOIN projects pr ON pr.id = p.project_id
+                JOIN activities a ON a.id = p.activity_id
+                JOIN persons pe ON pe.id = p.person_id
+                ORDER BY p.punch_date DESC, p.start_time DESC, p.id DESC`
+            ).all();
+
+            return jsonResponse({
+                punches: result.results.map(punch => {
+                    const durationSeconds = timeToSeconds(punch.endTime) - timeToSeconds(punch.startTime);
+                    return {
+                        ...punch,
+                        hourlyRate: punch.hourlyRateCents / 100,
+                        durationSeconds,
+                        costCents: Math.round(punch.hourlyRateCents * durationSeconds / 3600)
+                    };
+                })
+            });
+        }
+
+        if (request.method === "POST") {
+            return createTimePunch(request, env);
+        }
+
+        return jsonResponse({error: "Method Not Allowed"}, 405);
+    }
+
+    const punchMatch = url.pathname.match(/^\/api\/punches\/([1-9]\d*)$/);
+    if (punchMatch) {
+        const punchId = Number(punchMatch[1]);
+        if (!Number.isSafeInteger(punchId)) {
+            return jsonResponse({error: "Invalid time punch ID."}, 400);
+        }
+
+        if (request.method === "PUT") {
+            return updateTimePunch(request, env, punchId);
+        }
+
+        if (request.method === "DELETE") {
+            return deleteTimePunch(env, punchId);
+        }
+
+        return jsonResponse({error: "Method Not Allowed"}, 405);
+    }
+
     if (url.pathname === "/api/projects") {
         if (request.method === "GET") {
             const result = await env.DB.prepare(
@@ -373,6 +435,137 @@ async function createActivity(request, env) {
     return jsonResponse({ok: true}, 201);
 }
 
+async function createTimePunch(request, env) {
+    const punch = await readTimePunchBody(request);
+    if (!punch) {
+        return jsonResponse({error: "Enter valid project, activity, person, date, and same-day start and end times. The description must be 2000 characters or fewer."}, 400);
+    }
+
+    const missingReference = await getMissingPunchReference(env, punch);
+    if (missingReference) {
+        return jsonResponse({error: `${missingReference} not found.`}, 400);
+    }
+
+    await env.DB.prepare(
+        `INSERT INTO time_punches
+            (project_id, activity_id, person_id, punch_date, start_time, end_time, description)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+        punch.projectId,
+        punch.activityId,
+        punch.personId,
+        punch.date,
+        punch.startTime,
+        punch.endTime,
+        punch.description
+    ).run();
+
+    return jsonResponse({ok: true}, 201);
+}
+
+async function updateTimePunch(request, env, punchId) {
+    const punch = await readTimePunchBody(request);
+    if (!punch) {
+        return jsonResponse({error: "Enter valid project, activity, person, date, and same-day start and end times. The description must be 2000 characters or fewer."}, 400);
+    }
+
+    const missingReference = await getMissingPunchReference(env, punch);
+    if (missingReference) {
+        return jsonResponse({error: `${missingReference} not found.`}, 400);
+    }
+
+    const result = await env.DB.prepare(
+        `UPDATE time_punches
+        SET project_id = ?, activity_id = ?, person_id = ?, punch_date = ?,
+            start_time = ?, end_time = ?, description = ?, updated_at = datetime('now')
+        WHERE id = ?`
+    ).bind(
+        punch.projectId,
+        punch.activityId,
+        punch.personId,
+        punch.date,
+        punch.startTime,
+        punch.endTime,
+        punch.description,
+        punchId
+    ).run();
+
+    if (result.meta.changes === 0) {
+        return jsonResponse({error: "Time punch not found."}, 404);
+    }
+
+    return jsonResponse({ok: true});
+}
+
+async function deleteTimePunch(env, punchId) {
+    const result = await env.DB.prepare("DELETE FROM time_punches WHERE id = ?").bind(punchId).run();
+    if (result.meta.changes === 0) {
+        return jsonResponse({error: "Time punch not found."}, 404);
+    }
+    return jsonResponse({ok: true});
+}
+
+async function getMissingPunchReference(env, punch) {
+    const result = await env.DB.prepare(
+        `SELECT
+            EXISTS(SELECT 1 FROM projects WHERE id = ?) AS hasProject,
+            EXISTS(SELECT 1 FROM activities WHERE id = ?) AS hasActivity,
+            EXISTS(SELECT 1 FROM persons WHERE id = ?) AS hasPerson`
+    ).bind(punch.projectId, punch.activityId, punch.personId).first();
+
+    if (!result.hasProject) return "Project";
+    if (!result.hasActivity) return "Activity";
+    if (!result.hasPerson) return "Person";
+    return null;
+}
+
+async function readTimePunchBody(request) {
+    const body = await readJsonBody(request);
+    return normalizeTimePunch(body);
+}
+
+function normalizeTimePunch(body) {
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        !Number.isSafeInteger(body.projectId) || body.projectId < 1 ||
+        !Number.isSafeInteger(body.activityId) || body.activityId < 1 ||
+        !Number.isSafeInteger(body.personId) || body.personId < 1 ||
+        typeof body.date !== "string" || !isValidDate(body.date) ||
+        typeof body.startTime !== "string" || !isValidTime(body.startTime) ||
+        typeof body.endTime !== "string" || !isValidTime(body.endTime) ||
+        body.startTime >= body.endTime ||
+        (body.description !== null && body.description !== undefined &&
+            (typeof body.description !== "string" || body.description.length > MAX_PUNCH_DESCRIPTION_LENGTH))) {
+        return null;
+    }
+
+    return {
+        projectId: body.projectId,
+        activityId: body.activityId,
+        personId: body.personId,
+        date: body.date,
+        startTime: body.startTime,
+        endTime: body.endTime,
+        description: body.description?.trim() || null
+    };
+}
+
+function isValidDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+function isValidTime(value) {
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+function timeToSeconds(value) {
+    const [hours, minutes] = value.split(":").map(Number);
+    return hours * 3600 + minutes * 60;
+}
+
 async function createPerson(request, env) {
     const person = await readPersonBody(request);
     if (!person) {
@@ -431,7 +624,14 @@ async function deletePerson(env, personId) {
         return jsonResponse({error: "Your person entry cannot be deleted."}, 409);
     }
 
-    await env.DB.prepare("DELETE FROM persons WHERE id = ?").bind(personId).run();
+    try {
+        await env.DB.prepare("DELETE FROM persons WHERE id = ?").bind(personId).run();
+    } catch (error) {
+        if (isForeignKeyConflict(error)) {
+            return jsonResponse({error: "This person is used by time punches and cannot be deleted."}, 409);
+        }
+        throw error;
+    }
     return jsonResponse({ok: true});
 }
 
@@ -473,7 +673,14 @@ async function deleteActivity(env, activityId) {
         return jsonResponse({error: "The Lost time activity cannot be deleted."}, 409);
     }
 
-    await env.DB.prepare("DELETE FROM activities WHERE id = ?").bind(activityId).run();
+    try {
+        await env.DB.prepare("DELETE FROM activities WHERE id = ?").bind(activityId).run();
+    } catch (error) {
+        if (isForeignKeyConflict(error)) {
+            return jsonResponse({error: "This activity is used by time punches and cannot be deleted."}, 409);
+        }
+        throw error;
+    }
     return jsonResponse({ok: true});
 }
 
@@ -488,7 +695,14 @@ async function deleteProject(env, projectId) {
         return jsonResponse({error: "The No project entry cannot be deleted."}, 409);
     }
 
-    await env.DB.prepare("DELETE FROM projects WHERE id = ?").bind(projectId).run();
+    try {
+        await env.DB.prepare("DELETE FROM projects WHERE id = ?").bind(projectId).run();
+    } catch (error) {
+        if (isForeignKeyConflict(error)) {
+            return jsonResponse({error: "This project is used by time punches and cannot be deleted."}, 409);
+        }
+        throw error;
+    }
     return jsonResponse({ok: true});
 }
 
@@ -558,6 +772,11 @@ function isActivityNameConflict(error) {
 function isPersonNameConflict(error) {
     const message = error instanceof Error ? error.message.toLowerCase() : "";
     return message.includes("unique constraint failed: persons.name");
+}
+
+function isForeignKeyConflict(error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    return message.includes("foreign key constraint failed");
 }
 
 async function readJsonBody(request) {
